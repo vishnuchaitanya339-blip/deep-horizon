@@ -5,6 +5,26 @@ import { createClient } from '@/lib/supabase/server';
 import { formatPrice } from '@/lib/utils';
 import { CartItemControls } from '@/components/CartItemControls';
 
+type CartProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  price: number;
+  image_url: string | null;
+  stock: number;
+};
+
+type CartLine = {
+  id: string;
+  quantity: number;
+  product: CartProduct;
+};
+
+function normalizeProduct(product: CartProduct | CartProduct[] | null): CartProduct | null {
+  if (!product) return null;
+  return Array.isArray(product) ? product[0] ?? null : product;
+}
+
 export default async function CartPage() {
   const supabase = await createClient();
   const {
@@ -19,25 +39,27 @@ export default async function CartPage() {
     .eq('user_id', user.id)
     .maybeSingle();
 
-  let items: Array<{
-    id: string;
-    quantity: number;
-    product: {
-      id: string;
-      name: string;
-      slug: string;
-      price: number;
-      image_url: string | null;
-      stock: number;
-    };
-  }> = [];
+  let items: CartLine[] = [];
 
   if (cart) {
     const { data } = await supabase
       .from('cart_items')
       .select('id, quantity, product:products(id, name, slug, price, image_url, stock)')
       .eq('cart_id', cart.id);
-    items = (data ?? []) as typeof items;
+
+    items = (data ?? [])
+      .map((row) => {
+        const product = normalizeProduct(
+          row.product as CartProduct | CartProduct[] | null
+        );
+        if (!product) return null;
+        return {
+          id: row.id as string,
+          quantity: row.quantity as number,
+          product,
+        };
+      })
+      .filter((x): x is CartLine => x !== null);
   }
 
   const total = items.reduce(
