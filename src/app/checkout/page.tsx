@@ -12,13 +12,6 @@ type Line = {
   product: { id: string; name: string; price: number };
 };
 
-function normalizeProduct(
-  product: Line['product'] | Line['product'][] | null
-): Line['product'] | null {
-  if (!product) return null;
-  return Array.isArray(product) ? product[0] ?? null : product;
-}
-
 export default function CheckoutPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -48,25 +41,43 @@ export default function CheckoutPage() {
         .maybeSingle();
       if (!cart) return;
       setCartId(cart.id);
-      const { data } = await supabase
+
+      const { data: rows } = await supabase
         .from('cart_items')
-        .select('id, quantity, product:products(id, name, price)')
+        .select('id, quantity, product_id')
         .eq('cart_id', cart.id);
 
-      const lines = (data ?? [])
-        .map((row) => {
-          const product = normalizeProduct(
-            row.product as Line['product'] | Line['product'][] | null
-          );
-          if (!product) return null;
-          return {
-            id: row.id as string,
-            quantity: row.quantity as number,
-            product,
-          };
-        })
-        .filter((x): x is Line => x !== null);
+      const cartRows = rows ?? [];
+      const productIds = cartRows
+        .map((r) => r.product_id as string)
+        .filter(Boolean);
 
+      const productMap = new Map<string, Line['product']>();
+      if (productIds.length > 0) {
+        const { data: products } = await supabase
+          .from('products')
+          .select('id, name, price')
+          .in('id', productIds);
+
+        for (const p of products ?? []) {
+          productMap.set(p.id as string, {
+            id: p.id as string,
+            name: p.name as string,
+            price: Number(p.price),
+          });
+        }
+      }
+
+      const lines: Line[] = [];
+      for (const row of cartRows) {
+        const product = productMap.get(row.product_id as string);
+        if (!product) continue;
+        lines.push({
+          id: row.id as string,
+          quantity: Number(row.quantity),
+          product,
+        });
+      }
       setItems(lines);
     })();
   }, [router, supabase]);
