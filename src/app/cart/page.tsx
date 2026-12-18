@@ -20,11 +20,6 @@ type CartLine = {
   product: CartProduct;
 };
 
-function normalizeProduct(product: CartProduct | CartProduct[] | null): CartProduct | null {
-  if (!product) return null;
-  return Array.isArray(product) ? product[0] ?? null : product;
-}
-
 export default async function CartPage() {
   const supabase = await createClient();
   const {
@@ -42,20 +37,40 @@ export default async function CartPage() {
   let items: CartLine[] = [];
 
   if (cart) {
-    const { data } = await supabase
+    const { data: rows } = await supabase
       .from('cart_items')
-      .select('id, quantity, product:products(id, name, slug, price, image_url, stock)')
+      .select('id, quantity, product_id')
       .eq('cart_id', cart.id);
 
-    items = (data ?? [])
+    const cartRows = rows ?? [];
+    const productIds = cartRows.map((r) => r.product_id as string).filter(Boolean);
+
+    let productMap = new Map<string, CartProduct>();
+    if (productIds.length > 0) {
+      const { data: products } = await supabase
+        .from('products')
+        .select('id, name, slug, price, image_url, stock')
+        .in('id', productIds);
+
+      for (const p of products ?? []) {
+        productMap.set(p.id as string, {
+          id: p.id as string,
+          name: p.name as string,
+          slug: p.slug as string,
+          price: Number(p.price),
+          image_url: (p.image_url as string | null) ?? null,
+          stock: Number(p.stock),
+        });
+      }
+    }
+
+    items = cartRows
       .map((row) => {
-        const product = normalizeProduct(
-          row.product as CartProduct | CartProduct[] | null
-        );
+        const product = productMap.get(row.product_id as string);
         if (!product) return null;
         return {
           id: row.id as string,
-          quantity: row.quantity as number,
+          quantity: Number(row.quantity),
           product,
         };
       })
