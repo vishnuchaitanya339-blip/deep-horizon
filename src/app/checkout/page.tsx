@@ -12,6 +12,13 @@ type Line = {
   product: { id: string; name: string; price: number };
 };
 
+function normalizeProduct(
+  product: Line['product'] | Line['product'][] | null
+): Line['product'] | null {
+  if (!product) return null;
+  return Array.isArray(product) ? product[0] ?? null : product;
+}
+
 export default function CheckoutPage() {
   const router = useRouter();
   const supabase = createClient();
@@ -45,7 +52,22 @@ export default function CheckoutPage() {
         .from('cart_items')
         .select('id, quantity, product:products(id, name, price)')
         .eq('cart_id', cart.id);
-      setItems((data ?? []) as Line[]);
+
+      const lines = (data ?? [])
+        .map((row) => {
+          const product = normalizeProduct(
+            row.product as Line['product'] | Line['product'][] | null
+          );
+          if (!product) return null;
+          return {
+            id: row.id as string,
+            quantity: row.quantity as number,
+            product,
+          };
+        })
+        .filter((x): x is Line => x !== null);
+
+      setItems(lines);
     })();
   }, [router, supabase]);
 
