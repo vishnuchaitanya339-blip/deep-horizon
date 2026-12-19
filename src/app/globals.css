@@ -12,16 +12,16 @@ body {
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-horizon-500 focus:ring-offset-2 focus:ring-offset-void-950 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 py-3 text-xs font-semibold uppercase tracking-wider shadow-sm transition duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-horizon-400 focus:ring-offset-2 focus:ring-offset-void-950 disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-horizon-600 text-white hover:bg-horizon-500;
+    @apply btn border-horizon-400/50 bg-horizon-600 text-white shadow-[0_0_22px_rgba(51,161,255,0.18)] hover:border-horizon-300 hover:bg-horizon-500 hover:shadow-[0_0_28px_rgba(51,161,255,0.3)];
   }
   .btn-secondary {
-    @apply btn bg-void-800 text-void-100 hover:bg-void-700 border border-void-600;
+    @apply btn border-horizon-500/40 bg-void-900/80 text-horizon-200 hover:border-horizon-400/70 hover:bg-horizon-950/70 hover:text-white;
   }
   .btn-ghost {
-    @apply btn bg-transparent text-void-200 hover:bg-void-800;
+    @apply btn border-transparent bg-transparent text-void-200 shadow-none hover:border-horizon-500/30 hover:bg-horizon-950/50 hover:text-horizon-200;
   }
   .input {
     @apply w-full rounded-lg border border-void-700 bg-void-900 px-3 py-2.5 text-sm text-void-100 placeholder:text-void-500 focus:border-horizon-500 focus:outline-none focus:ring-1 focus:ring-horizon-500;
